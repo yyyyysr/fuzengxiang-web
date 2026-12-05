@@ -10,7 +10,7 @@ PROJECT = Path(__file__).resolve().parents[1]
 def _load_dotenv(path: Path) -> None:
     if not path.exists():
         return
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in path.read_text(encoding="utf-8-sig").splitlines():  # Windows PowerShell writes UTF-8 with a BOM
         line = line.strip()
         if not line or line.startswith("#") or "=" not in line:
             continue

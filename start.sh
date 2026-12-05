@@ -59,5 +59,6 @@ if [[ "$BUILD" == 1 || ! -f "$ROOT/web/dist/index.html" ]]; then
   echo "==> 构建前端"
   (cd "$ROOT/web" && npm run build)
 fi
-echo "网站地址：http://127.0.0.1:${PORT:-8000}"
+PORT_SHOWN="${PORT:-$(sed -n 's/^PORT=\([0-9]*\).*/\1/p' "$ROOT/.env" 2>/dev/null | head -n1)}"
+echo "网站地址：http://127.0.0.1:${PORT_SHOWN:-8000}"
 exec "$PY" "$ROOT/server/app.py"
