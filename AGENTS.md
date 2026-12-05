@@ -1,18 +1,21 @@
 # AGENTS.md · 给后续 AI 的项目说明
 
-本文件写给接手修改本项目（网站代码）或其知识库（LLM Wiki）的 AI agent。动手前先读完本文件；改知识库前再读 `../藏书家智能体/knowledge_base/wiki/AGENTS.md`（wiki 维护规范，权威）。
+本文件写给接手修改本项目（网站代码）或其知识库（LLM Wiki）的 AI agent。动手前先读完本文件；改知识库前再读 `kb/wiki/AGENTS.md`（wiki 维护规范，权威）。
 
 ## 一、项目是什么
 
-“书魂永不散藏园”——以 LLM Wiki 为数据层的傅增湘藏书家智能体网站。网站代码在本仓库；知识库在仓库**之外**的同级目录 `../藏书家智能体/knowledge_base`（不在 git 中，体积大，含原文、索引与向量）。
+“书魂永不散藏园”——以 LLM Wiki 为数据层的傅增湘藏书家智能体网站。知识库有两份：
 
-| 层 | 位置 | 说明 |
+- **完整知识库**：独立仓库 [yyyyysr/wiki-knowledge-base](https://github.com/yyyyysr/wiki-knowledge-base)（本机开发时位于同级目录 `../藏书家智能体/knowledge_base`），含整理全文、抽取结果、处理流水线，是知识库的母本。
+- **本仓库 `kb/`**：完整知识库中网站运行时读取的部分（wiki、导出 JSON、`kb.sqlite`、向量与 ONNX、图像、`pipeline/kb`），由 `scripts/sync_kb.py` 从母本同步，保证克隆本仓库后补充 `.env` 即可运行。`config.KB_ROOT` 默认指向 `kb/`，可用环境变量改指完整知识库。
+
+| 层 | 位置（完整知识库内） | 说明 |
 | --- | --- | --- |
-| 原始资料 | `../藏书家智能体/原始数据/` | 只读，唯一事实来源 |
-| 整理全文 | `knowledge_base/corpus/<doc_id>.md` | 流水线生成，段落锚点 `^b0012`，不要手改 |
-| Wiki | `knowledge_base/wiki/**/*.md` | 人物、书籍、事件、故事、疑案、网站玩法等页面；网站的全部文字内容来自这里 |
-| 导出与索引 | `knowledge_base/data/export/`、`data/index/` | `pages.json`、`graph.json`、`timeline.json`、`kb.sqlite`（FTS5）、`embeddings.npy`、`onnx/` |
-| 网站 | 本仓库 | FastAPI 后端读导出与索引；React 前端只调 `/api/*` |
+| 原始资料 | `../原始数据/`（不在任何仓库中） | 只读，唯一事实来源 |
+| 整理全文 | `corpus/<doc_id>.md` | 流水线生成，段落锚点 `^b0012`，不要手改 |
+| Wiki | `wiki/**/*.md` | 人物、书籍、事件、故事、疑案、网站玩法等页面；网站的全部文字内容来自这里 |
+| 导出与索引 | `data/export/`、`data/index/` | `pages.json`、`graph.json`、`timeline.json`、`kb.sqlite`（FTS5）、`embeddings.npy`、`onnx/` |
+| 网站 | 本仓库 | FastAPI 后端读 `kb/`；React 前端只调 `/api/*` |
 
 ## 二、目录
 
@@ -28,8 +31,11 @@ web/src/
   pages/         Home Life LifeCinema Stories StoryCinema Cases Shelf Network Gallery WikiView DocReader Search AdminWiki
   components/    Markdown（[[链接]] 与出处按钮）、XiaoFu、SourceDrawer、InkStage 等
   lib/api.ts     接口类型；lib/scenes.ts 故事插画与年谱篇章配置
-deploy/          package.ps1（打包）、install.sh（服务器安装，systemd）、remote.py（SSH）、requirements-server.txt
-scripts/         smoke_test.py、shots.py（Playwright 截图）、mock_llm.py 等
+server/requirements.txt  后端依赖（启动脚本、服务器安装共用）
+kb/              运行所需的知识库数据（勿手改导出与索引，改母本后同步）
+scripts/sync_kb.py  从完整知识库同步 kb/
+deploy/          package.ps1（打包）、install.sh（服务器安装，systemd）、remote.py（SSH）
+docs/screenshots/  README 效果截图
 start.*          本地启动：Windows start.bat / start.ps1，macOS start.command / start.sh，Linux start.sh
 ```
 
@@ -41,7 +47,7 @@ start.*          本地启动：Windows start.bat / start.ps1，macOS start.comm
 cd web && npx tsc -b      # 前端类型检查（改前端后必跑）
 ```
 
-`.env`（不入库）：`DEEPSEEK_API_KEY` 或 `LLM_API_KEY`、`LLM_BASE_URL`、`LLM_MODEL`，`ADMIN_TOKEN`（启用 /admin/wiki），`KB_ROOT`（知识库不在默认位置时）。不要把任何 key、口令、服务器密码写进仓库文件或提交信息。
+`.env`（不入库）：`DEEPSEEK_API_KEY` 或 `LLM_API_KEY`、`LLM_BASE_URL`、`LLM_MODEL`，`ADMIN_TOKEN`（启用 /admin/wiki），`KB_ROOT`（改用完整知识库时）。首次运行脚本会创建 `.venv` 并安装 `server/requirements.txt`；`start.ps1` 不用 `$ErrorActionPreference = "Stop"`（PowerShell 5 会把 pip、npm 的 stderr 提示当成错误），失败靠退出码判断。不要把任何 key、口令、服务器密码写进仓库文件或提交信息。
 
 ## 四、内容从哪里来（改内容先找对文件）
 
@@ -63,15 +69,16 @@ cd web && npx tsc -b      # 前端类型检查（改前端后必跑）
 ## 五、改知识库
 
 1. 按 `knowledge_base/wiki/AGENTS.md` 写页面：每个事实句带出处 `（[[cnki-0123#^b0045|简称 p.4]]）`，关系必须有日期与 `evidence`，书落到具体版本，不编造。
-2. 查原文：`knowledge_base/pipeline/kb_search.py 关键词`，或查 `data/index/kb.sqlite` 的 `blocks` 表（段落 id 即锚点）。
-3. 重建并体检（在 `knowledge_base/pipeline`）：
+2. 查原文：完整知识库的 `pipeline/kb_search.py 关键词`，或查 `data/index/kb.sqlite` 的 `blocks` 表（段落 id 即锚点）。
+3. 重建并体检（在完整知识库的 `pipeline/` 目录）：
    ```bash
    python s05_index.py        # 重建 kb.sqlite、提及统计、data/export（改 wiki 后必跑）
    python s06_wiki.py index   # 重写 wiki/index.md
    python s06_wiki.py lint    # 死链、失效锚点、无出处段落、关系缺证据
    ```
    新页面的向量在后端启动时自动补齐（`wiki_admin.reconcile`）；全量重算用 `.venv` 跑 `s07_embed.py`。
-4. 也可以用网站后台 `/admin/wiki` 补充：它调用同一套规则起草，校验出处编号与链接，写入后增量重建；上传资料入库为 `sup-NNNN`。
+4. 同步到本仓库：`python scripts/sync_kb.py --src <完整知识库路径>`，然后在知识库仓库与本仓库分别提交。不要直接改 `kb/` 里的导出与索引文件——它们由母本生成。
+5. 也可以用网站后台 `/admin/wiki` 补充：它调用同一套规则起草，校验出处编号与链接，写入 `KB_ROOT/wiki` 后增量重建；上传资料入库为 `sup-NNNN`。后台写入的页面要取回母本（见“部署”），否则下次同步会被覆盖。
 
 ## 六、部署
 
@@ -88,8 +95,9 @@ python deploy\remote.py sudo "bash /tmp/fzx-install.sh /tmp/fuzengxiang-deploy.t
 
 ## 七、验证（改完要拿证据）
 
-- 前端：`cd web && npx tsc -b`；`python scripts/shots.py --base http://127.0.0.1:8000 /life /stories /network` 截图看效果（桌面 1440、移动 `--w 390 --h 844`）。
-- 接口：`python scripts/smoke_test.py`；关键接口 `/api/network`、`/api/tales`、`/api/stories/<id>`、`/api/cases/<id>`、`/api/books`。
+- 前端：`cd web && npx tsc -b`；改界面后用 Playwright 在桌面（1440×900）与移动（390×844）视口截图核对，截图放 `.shots/`（已忽略），不要提交临时脚本。
+- 接口：`/api/health`（pages、dense.ready）及 `/api/network`、`/api/tales`、`/api/stories/<id>`、`/api/cases/<id>`、`/api/books`。
+- 克隆可运行：改动依赖、启动脚本或 `kb/` 后，从本地仓库 `git clone` 到空目录，只放 `.env` 执行启动脚本，确认能构建并访问。
 - 小傅：`POST /api/retrieve {"question": ...}` 看召回来源；网站使用类问题应 `site: true` 并召回 guide 页。
 - 线上：`curl http://106.55.11.173:8600/api/health`（pages、dense.ready）。
 
