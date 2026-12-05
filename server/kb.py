@@ -1,4 +1,4 @@
-"""Read-only access to the knowledge base built in 藏书家智能体/knowledge_base."""
+"""Read-only access to the knowledge base exports (./kb by default, see config.KB_ROOT)."""
 from __future__ import annotations
 
 import json

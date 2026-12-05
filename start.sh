@@ -24,12 +24,9 @@ need() { command -v "$1" >/dev/null 2>&1 || { echo "缺少 $1：$2" >&2; exit 1;
 need node "请安装 Node.js 18+（https://nodejs.org）"
 need npm "请安装 Node.js 18+（自带 npm）"
 
-# 后端 Python：KB_PYTHON > 知识库 .venv > 本项目 .venv（首次运行自动创建并安装依赖）
-has_deps() { "$1" -c "import fastapi, uvicorn, httpx, jieba, opencc, yaml" >/dev/null 2>&1; }
+# 后端 Python：环境变量 KB_PYTHON 指定的解释器，否则使用本项目 .venv（首次运行自动创建并安装依赖）
+has_deps() { "$1" -c "import fastapi, uvicorn, httpx, jieba, opencc, yaml, onnxruntime, tokenizers" >/dev/null 2>&1; }
 PY="${KB_PYTHON:-}"
-if [[ -z "$PY" && -x "$ROOT/../藏书家智能体/knowledge_base/.venv/bin/python" ]] && has_deps "$ROOT/../藏书家智能体/knowledge_base/.venv/bin/python"; then
-  PY="$ROOT/../藏书家智能体/knowledge_base/.venv/bin/python"
-fi
 if [[ -z "$PY" ]]; then
   if [[ ! -x "$ROOT/.venv/bin/python" ]]; then
     SYS_PY="$(command -v python3 || command -v python || true)"
@@ -39,9 +36,9 @@ if [[ -z "$PY" ]]; then
   fi
   PY="$ROOT/.venv/bin/python"
   if ! has_deps "$PY"; then
-    echo "==> 安装后端依赖（deploy/requirements-server.txt）"
+    echo "==> 安装后端依赖（server/requirements.txt）"
     "$PY" -m pip install -q --upgrade pip
-    "$PY" -m pip install -q -r "$ROOT/deploy/requirements-server.txt"
+    "$PY" -m pip install -q -r "$ROOT/server/requirements.txt"
   fi
 fi
 

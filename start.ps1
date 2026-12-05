@@ -10,14 +10,12 @@ $env:PYTHONIOENCODING = "utf-8"
 
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw "缺少 Node.js 18+，请先安装：https://nodejs.org" }
 
-# 后端 Python：KB_PYTHON > 知识库 .venv > 本项目 .venv（首次运行自动创建并安装依赖）
+# 后端 Python：环境变量 KB_PYTHON 指定的解释器，否则使用本项目 .venv（首次运行自动创建并安装依赖）
 function Test-Deps($exe) {
-  & $exe -c "import fastapi, uvicorn, httpx, jieba, opencc, yaml" 2>$null
+  & $exe -c "import fastapi, uvicorn, httpx, jieba, opencc, yaml, onnxruntime, tokenizers" 2>$null
   return $LASTEXITCODE -eq 0
 }
 $py = $env:KB_PYTHON
-$kbVenv = Join-Path $root "..\藏书家智能体\knowledge_base\.venv\Scripts\python.exe"
-if (-not $py -and (Test-Path $kbVenv) -and (Test-Deps $kbVenv)) { $py = (Resolve-Path $kbVenv).Path }
 if (-not $py) {
   $py = Join-Path $root ".venv\Scripts\python.exe"
   if (-not (Test-Path $py)) {
@@ -28,9 +26,9 @@ if (-not $py) {
     & $sys.Source -m venv (Join-Path $root ".venv")
   }
   if (-not (Test-Deps $py)) {
-    Write-Host "==> 安装后端依赖（deploy\requirements-server.txt）"
+    Write-Host "==> 安装后端依赖（server\requirements.txt）"
     & $py -m pip install -q --upgrade pip
-    & $py -m pip install -q -r "$root\deploy\requirements-server.txt"
+    & $py -m pip install -q -r "$root\server\requirements.txt"
   }
 }
 

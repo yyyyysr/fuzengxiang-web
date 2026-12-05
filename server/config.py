@@ -20,7 +20,10 @@ def _load_dotenv(path: Path) -> None:
 
 _load_dotenv(PROJECT / ".env")
 
-KB_ROOT = Path(os.environ.get("KB_ROOT", PROJECT.parent / "藏书家智能体" / "knowledge_base")).resolve()
+# The repository ships the runtime part of the knowledge base in ./kb; KB_ROOT can point at the full one instead.
+_BUNDLED = PROJECT / "kb"
+KB_ROOT = Path(os.environ.get("KB_ROOT") or (_BUNDLED if (_BUNDLED / "data" / "export").exists()
+                                              else PROJECT.parent / "藏书家智能体" / "knowledge_base")).resolve()
 EXPORT = KB_ROOT / "data" / "export"
 INDEX = KB_ROOT / "data" / "index"
 ASSETS = KB_ROOT / "assets"

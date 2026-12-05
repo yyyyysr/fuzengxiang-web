@@ -7,3 +7,7 @@ __pycache__/
 *.log
 *.tsbuildinfo
 deploy/out/
+# written at runtime by the wiki supplement page
+kb/data/admin/
+kb/uploads/
+kb/corpus/
