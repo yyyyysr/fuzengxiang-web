@@ -46,7 +46,7 @@ if ! python3 -m venv "$BASE/venv" 2>/dev/null; then
   python3 -m venv "$BASE/venv"
 fi
 "$BASE/venv/bin/pip" install -q --upgrade pip -i https://mirrors.cloud.tencent.com/pypi/simple || true
-"$BASE/venv/bin/pip" install -q -r "$BASE/app/deploy/requirements-server.txt" -i https://mirrors.cloud.tencent.com/pypi/simple
+"$BASE/venv/bin/pip" install -q -r "$BASE/app/server/requirements.txt" -i https://mirrors.cloud.tencent.com/pypi/simple
 
 echo "==> global environment variables"
 if [[ -n "${DEEPSEEK_API_KEY:-}" ]]; then

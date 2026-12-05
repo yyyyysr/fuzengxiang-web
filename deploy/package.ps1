@@ -2,7 +2,7 @@
 #   .\deploy\package.ps1  ->  deploy\out\fuzengxiang-deploy.tar.gz
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot -Parent
-$kb = if ($env:KB_ROOT) { $env:KB_ROOT } else {
+$kb = if ($env:KB_ROOT) { $env:KB_ROOT } elseif (Test-Path "$root\kb\data\export") { "$root\kb" } else {
   (Get-ChildItem (Split-Path $root -Parent) -Directory | Where-Object { Test-Path (Join-Path $_.FullName "knowledge_base\data\export") } | Select-Object -First 1 | ForEach-Object { Join-Path $_.FullName "knowledge_base" })
 }
 if (-not $kb) { throw "knowledge_base not found; set KB_ROOT" }
@@ -16,7 +16,7 @@ New-Item -ItemType Directory -Force "$stage\app\web", "$stage\kb\data\index", $o
 Copy-Item "$root\server" "$stage\app\server" -Recurse -Exclude "__pycache__"
 Copy-Item "$root\web\dist" "$stage\app\web\dist" -Recurse
 New-Item -ItemType Directory -Force "$stage\app\deploy" | Out-Null
-Copy-Item "$root\deploy\install.sh", "$root\deploy\requirements-server.txt" "$stage\app\deploy\"
+Copy-Item "$root\deploy\install.sh" "$stage\app\deploy\"
 Copy-Item "$kb\data\export" "$stage\kb\data\export" -Recurse
 Copy-Item "$kb\data\index\kb.sqlite", "$kb\data\index\embeddings.npy", "$kb\data\index\embeddings_ids.json" "$stage\kb\data\index\"
 if (Test-Path "$kb\data\index\onnx\model.onnx") { Copy-Item "$kb\data\index\onnx" "$stage\kb\data\index\onnx" -Recurse }
